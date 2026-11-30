@@ -670,18 +670,24 @@ function renderRules(){
 function indSet(code){return new Set(cfg.indispos[code]||[]);}
 function setIndispos(code,set){cfg.indispos[code]=[...set].sort();}
 
+// Mois passés masqués (les indisponibilités restent enregistrées) ; bouton pour les réafficher
+let indPasse=false;
+const moisCourant=()=>aujourdhui().slice(0,7)+'-01';
+const indVisible=d=>indPasse||d>=moisCourant();
 function renderIndispos(){
   if(!codes().includes(indMar)) indMar=codes()[0];
+  const mc=moisCourant(), moisVus=CAL_MONTHS.filter(m=>indPasse||iso(2026,m,1)>=mc), nbCaches=CAL_MONTHS.length-moisVus.length;
   document.getElementById('ind-pick').innerHTML='<span style="font-size:12px;color:var(--t2)">MAR :</span>'+cfg.titulaires.map(t=>{
     const on=t.code===indMar;
-    return `<button class="mar-btn" onclick="pickMar('${esc(t.code)}')" style="border-color:${t.couleur};${on?`background:${t.couleur};color:#fff`:`color:${t.couleur}`}">${esc(t.code)} <small style="font-weight:400">(${(cfg.indispos[t.code]||[]).length})</small></button>`;
-  }).join('');
+    return `<button class="mar-btn" onclick="pickMar('${esc(t.code)}')" style="border-color:${t.couleur};${on?`background:${t.couleur};color:#fff`:`color:${t.couleur}`}">${esc(t.code)} <small style="font-weight:400">(${(cfg.indispos[t.code]||[]).filter(indVisible).length})</small></button>`;
+  }).join('')+(nbCaches||indPasse?` <button class="btn" style="padding:2px 8px;font-size:12px;margin-left:auto" onclick="indPasse=!indPasse;renderIndispos()">${indPasse?'Masquer les mois passés':'Afficher les mois passés ('+nbCaches+')'}</button>`:'');
 
   const sel=indSet(indMar);
   const color=colorOf(indMar);
   const others=cfg.titulaires.filter(t=>t.code!==indMar).map(t=>({code:t.code,couleur:t.couleur,set:indSet(t.code)}));
   let h='';
-  CAL_MONTHS.forEach(m=>{
+  if(!moisVus.length) h='<p class="hint">Tous les mois sont passés.</p>';
+  moisVus.forEach(m=>{
     const nd=new Date(Date.UTC(2026,m,0)).getUTCDate();
     const first=(new Date(Date.UTC(2026,m-1,1)).getUTCDay()+6)%7; // lundi=0
     const cnt=[...sel].filter(d=>Number(d.slice(5,7))===m).length;
@@ -703,10 +709,10 @@ function renderIndispos(){
   document.getElementById('cal').innerHTML=h;
 
   document.getElementById('ind-list').innerHTML=cfg.titulaires.map(t=>{
-    const list=[...indSet(t.code)].sort();
+    const list=[...indSet(t.code)].filter(indVisible).sort();
     const tags=list.length?list.map(d=>`<span class="tag">${E.labelFR(d)}<button title="Retirer" onclick="removeDay('${esc(t.code)}','${d}')">×</button></span>`).join(''):'<span style="color:var(--t3)">Aucune</span>';
     return `<div class="grp"><b style="color:${t.couleur}">${esc(t.code)}</b> — ${list.length} jour(s)<br/>${tags}</div>`;
-  }).join('')+`<div class="grp"><b>Jours fériés</b><br/>${Object.entries(cfg.feries).map(([d,n])=>`${E.labelFR(d)} — ${esc(n)}`).join('<br/>')}</div>`;
+  }).join('')+`<div class="grp"><b>Jours fériés</b><br/>${Object.entries(cfg.feries).filter(([d])=>indVisible(d)).map(([d,n])=>`${E.labelFR(d)} — ${esc(n)}`).join('<br/>')||'<span style="color:var(--t3)">Aucun</span>'}</div>`;
 }
 function pickMar(code){indMar=code;renderIndispos();}
 function toggleDay(k){
