@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Devis d'anesthésie</title>
+<style>
+:root{
+  --bg:#f6f8fa;--surf:#fff;--bd:#d0d7de;--text:#24292f;--t2:#57606a;--t3:#8c959f;
+  --acc:#0969da;--ok:#1a7f37;--warn:#9a6700;--warnbg:#fff8c5;--err:#cf222e;--errbg:#ffebe9;--r:6px;
+  --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font);background:var(--bg);color:var(--text);font-size:14px}
+header{background:#24292f;color:#fff;padding:12px 20px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header h1{font-size:17px;font-weight:600}
+header .priv{font-size:12px;color:#c9d1d9;margin-left:auto}
+main{max-width:1400px;margin:0 auto;padding:16px 20px 60px}
+.card{background:var(--surf);border:1px solid var(--bd);border-radius:var(--r);padding:14px 16px;margin-bottom:14px}
+.card h2{font-size:15px;font-weight:600;margin-bottom:10px}
+.hint{font-size:12px;color:var(--t2);line-height:1.6;margin-bottom:10px}
+.btn{display:inline-flex;align-items:center;gap:5px;padding:5px 14px;border-radius:var(--r);border:1px solid var(--bd);cursor:pointer;font-size:13px;font-family:var(--font);font-weight:500;background:var(--surf);color:var(--text)}
+.btn:hover{background:var(--bg)}
+.btn-p{background:#1f883d;border-color:#1a7f37;color:#fff}.btn-p:hover{background:#1a7f37}
+.btn-r{color:var(--err)}
+.btn:disabled{opacity:.5;cursor:default}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.drop{border:2px dashed var(--bd);border-radius:var(--r);padding:22px;text-align:center;color:var(--t2);cursor:pointer;background:var(--bg)}
+.drop.over{border-color:var(--acc);background:#ddf4ff}
+label.f{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--t2)}
+input[type=text],input[type=date],input[type=number],select,textarea{font:inherit;font-size:13px;padding:4px 7px;border:1px solid var(--bd);border-radius:var(--r);background:#fff;color:var(--text)}
+textarea{width:100%;min-height:60px}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th{padding:6px 8px;background:var(--bg);border:1px solid var(--bd);font-size:11px;font-weight:600;color:var(--t2);text-align:left;white-space:nowrap}
+td{padding:4px 8px;border:1px solid var(--bd);vertical-align:middle}
+td.num{text-align:right;white-space:nowrap}
+tr.off td{color:var(--t3)}
+tr.alerte td{background:var(--warnbg)}
+.tag{display:inline-block;font-size:11px;padding:1px 6px;border-radius:10px;background:var(--errbg);color:var(--err);margin:1px 2px;white-space:nowrap}
+.tag.w{background:var(--warnbg);color:var(--warn)}
+.scroll{overflow-x:auto}
+.grid-in input{width:100%;min-width:70px}
+.stat{font-size:13px;color:var(--t2)}
+.stat b{color:var(--text)}
+details>summary{cursor:pointer;font-weight:600;font-size:15px}
+details[open]>summary{margin-bottom:10px}
+h3{font-size:13px;margin:14px 0 6px}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#24292f;color:#fff;padding:8px 16px;border-radius:var(--r);font-size:13px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:9}
+#toast.on{opacity:1}
+#impression{display:none}
+
+/* ---------- Devis imprimé ---------- */
+.devis{font-family:Georgia,"Times New Roman",serif;color:#000;font-size:10.5pt;line-height:1.4;width:180mm;margin:0 auto;padding:0}
+.devis .ent{display:flex;justify-content:space-between;gap:10mm;border-bottom:1.5pt solid #000;padding-bottom:3mm;margin-bottom:5mm}
+.devis .ent .prat b{font-size:12pt}
+.devis .ent .etab{text-align:right;font-size:9.5pt}
+.devis .ex{font-size:8.5pt;text-transform:uppercase;letter-spacing:.06em;color:#444;text-align:right;margin-bottom:2mm}
+.devis h1{font-size:15pt;text-align:center;margin:2mm 0 1mm}
+.devis .loi{text-align:center;font-size:9pt;font-style:italic;margin-bottom:6mm}
+.devis .bloc{display:grid;grid-template-columns:38mm 1fr;gap:1mm 4mm;margin-bottom:5mm}
+.devis .bloc dt{color:#333}
+.devis .bloc dd{font-weight:bold}
+.devis table{width:100%;border-collapse:collapse;font-size:10pt;margin:2mm 0 5mm}
+.devis th,.devis td{border:.75pt solid #000;padding:2mm 2.5mm;background:none;color:#000;font-size:10pt}
+.devis th{font-weight:bold;text-align:center;white-space:normal}
+.devis td.num{text-align:right}
+.devis tr.tot td{font-weight:bold}
+.devis .mentions{font-size:9pt;margin-bottom:6mm}
+.devis .mentions p{margin-bottom:1.5mm}
+.devis .sign{display:grid;grid-template-columns:1fr 1fr;gap:12mm;margin-top:6mm}
+.devis .sign div{border-top:.75pt solid #000;padding-top:2mm;min-height:28mm;font-size:9.5pt}
+
+@media print{
+  @page{size:A4;margin:14mm 15mm}
+  body{background:#fff}
+  header,main,#toast{display:none!important}
+  #impression{display:block}
+  .devis{page-break-after:always;break-after:page}
+  .devis:last-child{page-break-after:auto;break-after:auto}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>🧾 Devis d'anesthésie</h1>
+  <span class="priv">🔒 Hors ligne : la liste des patients reste dans cette page (jamais enregistrée ni envoyée) et disparaît à la fermeture.</span>
+</header>
+
+<main>
+  <section class="card">
+    <h2>① Liste de consultation</h2>
+    <p class="hint">Déposer l'export Excel ou CSV du logiciel de consultation (une ligne par patient). Les colonnes sont reconnues d'après leurs en-têtes : nom, prénom, date de naissance, date d'intervention, examen, caisse, endoscopiste, anesthésiste ; vérifier l'association ci-dessous.</p>
+    <div id="drop" class="drop">📂 Déposer le fichier ici ou <u>cliquer pour le choisir</u> (.xlsx, .xls, .csv)</div>
+    <input id="fichier" type="file" accept=".xlsx,.xls,.xlsm,.ods,.csv,.txt" hidden>
+    <div id="mappage" style="margin-top:12px"></div>
+  </section>
+
+  <section class="card" id="carte-patients" hidden>
+    <h2>② Devis à imprimer</h2>
+    <div class="row" style="margin-bottom:10px">
+      <label class="f">Date du devis<input type="date" id="date-devis"></label>
+      <label class="f">Anesthésiste par défaut<select id="mar-defaut"></select></label>
+      <label class="f">Exemplaires<select id="exemplaires"><option value="1">1 (patient)</option><option value="2">2 (patient + praticien)</option></select></label>
+      <span style="flex:1"></span>
+      <button class="btn" onclick="toutCocher(true)">Tout cocher</button>
+      <button class="btn" onclick="toutCocher(false)">Tout décocher</button>
+      <button class="btn btn-p" id="btn-imprimer" onclick="imprimer()">🖨️ Imprimer les devis</button>
+      <button class="btn btn-r" onclick="effacerListe()">Effacer la liste</button>
+    </div>
+    <p class="hint">Le tarif de chaque ligne vient de la <b>grille</b> (examen × caisse × endoscopiste, la ligne la plus précise l'emporte). Le dépassement peut être modifié ici pour un patient (non enregistré). Impression : choisir « Enregistrer au format PDF » pour un PDF groupé, un devis par page.</p>
+    <div id="manquants"></div>
+    <div class="scroll"><table id="tab-patients"></table></div>
+    <p class="stat" id="stat" style="margin-top:8px"></p>
+  </section>
+
+  <section class="card">
+    <details id="reglages">
+      <summary>⚙️ Réglages : praticiens, grille de tarifs, mentions</summary>
+      <p class="hint">Enregistrés sur ce poste (navigateur) — aucune donnée patient. Pour les reporter sur un autre poste : <b>Exporter</b> puis <b>Importer</b>.</p>
+      <div class="row" style="margin-bottom:6px">
+        <button class="btn" onclick="exporterReglages()">⬇️ Exporter les réglages (JSON)</button>
+        <button class="btn" onclick="document.getElementById('imp-reglages').click()">⬆️ Importer</button>
+        <input type="file" id="imp-reglages" accept=".json" hidden>
+      </div>
+
+      <h3>Établissement</h3>
+      <div class="row">
+        <label class="f" style="flex:2;min-width:240px">Établissement / cabinet<input type="text" data-r="etab.nom"></label>
+        <label class="f" style="flex:3;min-width:280px">Adresse<input type="text" data-r="etab.adresse"></label>
+        <label class="f">Téléphone<input type="text" data-r="etab.tel"></label>
+        <label class="f">Ville (« Fait à »)<input type="text" data-r="etab.ville"></label>
+        <label class="f">Validité (jours)<input type="number" min="1" max="365" data-r="validite" style="width:80px"></label>
+      </div>
+
+      <h3>Anesthésistes</h3>
+      <p class="hint">Les initiales (ou le nom) servent à reconnaître la colonne « anesthésiste » de la liste.</p>
+      <div class="scroll"><table id="tab-mar" class="grid-in"></table></div>
+      <button class="btn" style="margin-top:6px" onclick="ajouterMar()">＋ Ajouter un anesthésiste</button>
+
+      <h3>Grille de tarifs</h3>
+      <p class="hint">Une ligne par combinaison <b>examen × caisse × endoscopiste</b>. « * » (ou vide) pour caisse ou endoscopiste = toutes. La correspondance ignore majuscules et accents, et accepte un libellé contenu dans l'autre (« Coloscopie » reconnaît « Coloscopie totale »). Si plusieurs lignes conviennent : examen exact, puis caisse précise, puis endoscopiste précis. Base = base de remboursement Sécurité sociale ; dépassement = complément d'honoraires.</p>
+      <div class="scroll"><table id="tab-grille" class="grid-in"></table></div>
+      <div class="row" style="margin-top:6px">
+        <button class="btn" onclick="ajouterTarif()">＋ Ajouter une ligne</button>
+      </div>
+      <h3>Caisses sans dépassement</h3>
+      <label class="f">Dépassement ramené à 0 si la caisse du patient contient l'un de ces termes (séparés par des virgules)<input type="text" id="sans-dep" style="max-width:500px"></label>
+
+      <h3>Mentions du devis</h3>
+      <textarea data-r="mentions" rows="5"></textarea>
+    </details>
+  </section>
+</main>
+
+<div id="impression"></div>
+<div id="toast"></div>
+
+<script src="lib/xlsx.full.min.js"></script>
+<script src="devis-engine.js"></script>
+<script>
+'use strict';
+const E = DevisEngine;
+const CLE = 'devisAnesthesie.reglages';
+const SECTEURS = ['Secteur 1', 'Secteur 2', 'Secteur 2 – OPTAM', 'Non conventionné'];
+const MENTIONS_DEFAUT = [
+  "Le dépassement d'honoraires n'est pas remboursé par l'Assurance maladie. Il peut être pris en charge en tout ou partie par votre complémentaire santé : renseignez-vous auprès d'elle avec ce devis.",
+  "Les montants indiqués correspondent à l'acte prévu ; ils peuvent être modifiés en cas de changement de la prise en charge (acte différent ou complémentaire), dont vous serez informé(e).",
+  "Ce devis ne concerne que les honoraires de l'anesthésiste ; les honoraires de l'endoscopiste et les frais de l'établissement font l'objet d'une information séparée.",
+].join('\n');
+
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),3500);}
+const isoAuj = () => { const d=new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
+
+// ---------------- Réglages (sans données patient) ----------------
+function reglagesDefaut(){
+  return {
+    etab:{nom:'',adresse:'',tel:'',ville:''},
+    validite:90,
+    mars:[{initiales:'',nom:'',rpps:'',secteur:'Secteur 2 – OPTAM',adresse:''}],
+    grille:JSON.parse(JSON.stringify(E.GRILLE_DEFAUT)),
+    sansDepassement:E.CAISSES_SANS_DEPASSEMENT.slice(),
+    mentions:MENTIONS_DEFAUT,
+  };
+}
+let R = chargerReglages();
+function chargerReglages(){
+  try{ const r=JSON.parse(localStorage.getItem(CLE)||'null'); if(r) return Object.assign(reglagesDefaut(),r); }catch(e){}
+  return reglagesDefaut();
+}
+function sauver(){ try{localStorage.setItem(CLE,JSON.stringify(R));}catch(e){toast('⚠️ Réglages non enregistrés (stockage indisponible)');} }
+const getP=(o,p)=>p.split('.').reduce((a,k)=>a&&a[k],o);
+function setP(o,p,v){const k=p.split('.');const l=k.pop();k.reduce((a,x)=>a[x]=a[x]||{},o)[l]=v;}
+
+function afficherReglages(){
+  document.querySelectorAll('[data-r]').forEach(el=>{ const v=getP(R,el.dataset.r); el.value=v==null?'':v; });
+  document.getElementById('sans-dep').value=(R.sansDepassement||[]).join(', ');
+  afficherMars(); afficherGrille();
+}
+document.addEventListener('input',e=>{
+  const el=e.target;
+  if(el.dataset.r){ setP(R,el.dataset.r,el.type==='number'?+el.value:el.value); sauver(); rafraichir(); }
+  else if(el.id==='sans-dep'){ R.sansDepassement=el.value.split(',').map(s=>s.trim()).filter(Boolean); sauver(); rafraichir(); }
+  else if(el.dataset.m){ const [i,k]=el.dataset.m.split(':'); R.mars[+i][k]=el.value; sauver(); remplirMarDefaut(); rafraichir(); }
+  else if(el.dataset.g){ const [i,k]=el.dataset.g.split(':'); R.grille[+i][k]=el.value; sauver(); rafraichir(); }
+});
+
+function afficherMars(){
+  const t=document.getElementById('tab-mar');
+  t.innerHTML='<tr><th>Initiales</th><th>Nom affiché (Dr …)</th><th>N° RPPS</th><th>Secteur</th><th>Adresse / mention (facultatif)</th><th></th></tr>'+
+    R.mars.map((m,i)=>`<tr>
+      <td><input type="text" data-m="${i}:initiales" value="${esc(m.initiales)}" style="width:70px"></td>
+      <td><input type="text" data-m="${i}:nom" value="${esc(m.nom)}" placeholder="Dr Prénom NOM"></td>
+      <td><input type="text" data-m="${i}:rpps" value="${esc(m.rpps)}"></td>
+      <td><select data-m="${i}:secteur">${SECTEURS.map(s=>`<option${s===m.secteur?' selected':''}>${s}</option>`).join('')}</select></td>
+      <td><input type="text" data-m="${i}:adresse" value="${esc(m.adresse)}"></td>
+      <td><button class="btn btn-r" onclick="R.mars.splice(${i},1);sauver();afficherMars();remplirMarDefaut();rafraichir()">✕</button></td></tr>`).join('');
+  t.querySelectorAll('select').forEach(s=>s.addEventListener('change',e=>{const [i,k]=e.target.dataset.m.split(':');R.mars[+i][k]=e.target.value;sauver();rafraichir();}));
+}
+function ajouterMar(){ R.mars.push({initiales:'',nom:'',rpps:'',secteur:'Secteur 2 – OPTAM',adresse:''}); sauver(); afficherMars(); remplirMarDefaut(); }
+
+function afficherGrille(){
+  const t=document.getElementById('tab-grille');
+  const col=(i,k,ph,w)=>`<td><input type="text" data-g="${i}:${k}" value="${esc(R.grille[i][k])}" placeholder="${ph}"${w?` style="width:${w}px;min-width:0"`:''}></td>`;
+  t.innerHTML='<tr><th>Examen</th><th>Caisse</th><th>Endoscopiste</th><th>Code CCAM</th><th>Libellé sur le devis</th><th>Base Sécu (€)</th><th>Dépassement (€)</th><th></th><th></th></tr>'+
+    R.grille.map((g,i)=>`<tr>${col(i,'examen','Coloscopie')}${col(i,'caisse','*',110)}${col(i,'endoscopiste','*',130)}${col(i,'code','',100)}${col(i,'libelle','')}${col(i,'base','0,00',90)}${col(i,'depassement','0,00',90)}
+      <td><button class="btn" title="Dupliquer" onclick="R.grille.splice(${i}+1,0,Object.assign({},R.grille[${i}]));sauver();afficherGrille();rafraichir()">⧉</button></td>
+      <td><button class="btn btn-r" onclick="R.grille.splice(${i},1);sauver();afficherGrille();rafraichir()">✕</button></td></tr>`).join('');
+}
+function ajouterTarif(modele){
+  R.grille.push(Object.assign({examen:'',caisse:'*',endoscopiste:'*',code:'',libelle:'',base:'',depassement:''},modele||{}));
+  sauver(); afficherGrille(); rafraichir();
+  document.getElementById('reglages').open=true;
+}
+
+function exporterReglages(){
+  const b=new Blob([JSON.stringify(R,null,2)],{type:'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download='reglages-devis-anesthesie.json'; a.click();
+}
+document.getElementById('imp-reglages').addEventListener('change',e=>{
+  const f=e.target.files[0]; if(!f) return;
+  f.text().then(t=>{ const r=JSON.parse(t); if(!r.grille||!r.mars) throw 0; R=Object.assign(reglagesDefaut(),r); sauver(); afficherReglages(); remplirMarDefaut(); rafraichir(); toast('✅ Réglages importés'); })
+   .catch(()=>toast('❌ Fichier de réglages invalide'));
+  e.target.value='';
+});
+
+// ---------------- Lecture de la liste ----------------
+let classeur=null, feuille=null, lignes=[], entete=0, mapping={}, patients=[];
+
+const drop=document.getElementById('drop'), inp=document.getElementById('fichier');
+drop.onclick=()=>inp.click();
+drop.ondragover=e=>{e.preventDefault();drop.classList.add('over');};
+drop.ondragleave=()=>drop.classList.remove('over');
+drop.ondrop=e=>{e.preventDefault();drop.classList.remove('over');if(e.dataTransfer.files[0])lireFichier(e.dataTransfer.files[0]);};
+inp.onchange=()=>{ if(inp.files[0]) lireFichier(inp.files[0]); inp.value=''; };
+
+async function lireFichier(f){
+  try{
+    const buf=await f.arrayBuffer();
+    if(/\.(csv|txt)$/i.test(f.name)){
+      // Exports CSV : UTF-8 ou Windows-1252 ; ne pas laisser interpréter les dates à l'américaine
+      let txt; try{ txt=new TextDecoder('utf-8',{fatal:true}).decode(buf); }catch(e){ txt=new TextDecoder('windows-1252').decode(buf); }
+      txt=txt.replace(/^\uFEFF/,'');
+      const l1=txt.split(/\r?\n/)[0]||'';
+      const sep=[';','\t',','].sort((a,b)=>l1.split(b).length-l1.split(a).length)[0];
+      classeur=XLSX.read(txt,{type:'string',raw:true,FS:sep});
+    } else {
+      classeur=XLSX.read(new Uint8Array(buf),{type:'array',cellDates:true});
+    }
+    drop.innerHTML=`✅ <b>${esc(f.name)}</b> — cliquer pour changer de fichier`;
+    choisirFeuille(classeur.SheetNames[0]);
+  }catch(e){ console.error(e); toast('❌ Fichier illisible : '+e.message); }
+}
+function choisirFeuille(nom){
+  feuille=nom;
+  lignes=XLSX.utils.sheet_to_json(classeur.Sheets[nom],{header:1,defval:'',raw:true,blankrows:false});
+  entete=E.trouverEntete(lignes);
+  mapping=E.detecterColonnes(lignes[entete]||[]);
+  afficherMappage(); construirePatients();
+}
+function afficherMappage(){
+  const h=lignes[entete]||[];
+  const opts=sel=>'<option value="">— aucune —</option>'+h.map((t,i)=>`<option value="${i}"${sel===i?' selected':''}>${esc(t||('Colonne '+(i+1)))}</option>`).join('');
+  document.getElementById('mappage').innerHTML=
+    (classeur.SheetNames.length>1?`<label class="f" style="margin-bottom:8px;max-width:300px">Feuille<select onchange="choisirFeuille(this.value)">${classeur.SheetNames.map(n=>`<option${n===feuille?' selected':''}>${esc(n)}</option>`).join('')}</select></label>`:'')+
+    `<div class="row">${E.CHAMPS.map(c=>`<label class="f">${c.libelle}${c.requis?' *':''}<select data-champ="${c.id}">${opts(mapping[c.id])}</select></label>`).join('')}
+     <label class="f">Ligne d'en-tête<input type="number" min="1" value="${entete+1}" style="width:70px" onchange="entete=Math.max(0,this.value-1);mapping=E.detecterColonnes(lignes[entete]||[]);afficherMappage();construirePatients()"></label></div>`;
+  document.querySelectorAll('[data-champ]').forEach(s=>s.onchange=()=>{ const v=s.value; if(v==='') delete mapping[s.dataset.champ]; else mapping[s.dataset.champ]=+v; construirePatients(); });
+}
+function construirePatients(){
+  if(mapping.nom==null||mapping.examen==null){
+    patients=[]; document.getElementById('carte-patients').hidden=true;
+    toast('Associer au moins les colonnes Nom et Examen'); return;
+  }
+  patients=E.lirePatients(lignes,mapping,entete).map(p=>Object.assign(p,{coche:true,marIdx:trouverMar(p.mar),depassementForce:null}));
+  document.getElementById('carte-patients').hidden=false;
+  rafraichir();
+}
+function trouverMar(v){
+  const n=E.norm(v); if(!n) return null;
+  let i=R.mars.findIndex(m=>m.initiales&&E.norm(m.initiales)===n);
+  if(i<0) i=R.mars.findIndex(m=>m.nom&&(E.norm(m.nom).includes(n)||n.includes(E.norm(m.nom).replace(/^dr /,''))));
+  return i<0?null:i;
+}
+function effacerListe(){
+  if(!confirm('Effacer la liste des patients de la page ?')) return;
+  classeur=null; lignes=[]; patients=[]; mapping={};
+  document.getElementById('mappage').innerHTML='';
+  document.getElementById('impression').innerHTML='';
+  drop.innerHTML="📂 Déposer le fichier ici ou <u>cliquer pour le choisir</u> (.xlsx, .xls, .csv)";
+  document.getElementById('carte-patients').hidden=true;
+}
+
+// ---------------- Tableau des patients ----------------
+function remplirMarDefaut(){
+  const s=document.getElementById('mar-defaut'), v=s.value;
+  s.innerHTML=R.mars.map((m,i)=>`<option value="${i}">${esc(m.nom||m.initiales||'Anesthésiste '+(i+1))}</option>`).join('');
+  if(v!==''&&+v<R.mars.length) s.value=v;
+}
+document.getElementById('mar-defaut').onchange=rafraichir;
+const marDe=p=>R.mars[p.marIdx!=null?p.marIdx:+document.getElementById('mar-defaut').value]||null;
+const opts=()=>({caissesSansDepassement:R.sansDepassement});
+
+function rafraichir(){
+  if(!patients.length) return;
+  const t=document.getElementById('tab-patients');
+  const marOpts=p=>`<option value="">(défaut)</option>`+R.mars.map((m,i)=>`<option value="${i}"${p.marIdx===i?' selected':''}>${esc(m.initiales||m.nom||i+1)}</option>`).join('');
+  let n=0,nAl=0,somme=0; const sansTarif=new Map();
+  t.innerHTML='<tr><th></th><th>Ligne</th><th>Patient</th><th>Né(e) le</th><th>Intervention</th><th>Examen</th><th>Caisse</th><th>Endoscopiste</th><th>Anesth.</th><th>Code</th><th>Base</th><th>Dépassement</th><th>Total</th><th>Alertes</th></tr>'+
+  patients.map((p,i)=>{
+    const d=E.calculerDevis(p,R.grille,opts());
+    const al=d.alertes.slice(); if(!marDe(p)) al.push('anesthésiste non renseigné');
+    if(!d.tarif){ const k=E.norm(p.examen)+'|'+E.norm(p.caisse); if(!sansTarif.has(k)) sansTarif.set(k,p); }
+    if(p.coche){ n++; somme+=d.total; if(al.length) nAl++; }
+    return `<tr class="${p.coche?'':'off'} ${p.coche&&al.length?'alerte':''}">
+      <td><input type="checkbox" ${p.coche?'checked':''} onchange="patients[${i}].coche=this.checked;rafraichir()"></td>
+      <td class="num">${p.ligne}</td>
+      <td><b>${esc(p.nom)}</b> ${esc(p.prenom)}</td>
+      <td>${p.naissance?E.dateFr(p.naissance):esc(p.naissanceBrute)}</td>
+      <td>${p.dateBloc?E.dateFr(p.dateBloc):''}</td>
+      <td>${esc(p.examen)}</td><td>${esc(p.caisse)}</td><td>${esc(p.endoscopiste)}</td>
+      <td><select onchange="patients[${i}].marIdx=this.value===''?null:+this.value;rafraichir()">${marOpts(p)}</select></td>
+      <td>${esc(d.code)}</td>
+      <td class="num">${d.tarif?E.euros(d.base):''}</td>
+      <td class="num"><input type="text" style="width:80px;text-align:right" value="${p.depassementForce!=null?String(p.depassementForce).replace('.',','):''}" placeholder="${d.tarif?E.euros(d.depassement):''}" onchange="const v=E.lireMontant(this.value);patients[${i}].depassementForce=v;rafraichir()"></td>
+      <td class="num"><b>${d.tarif||p.depassementForce!=null?E.euros(d.total):''}</b></td>
+      <td>${al.map(a=>`<span class="tag${/ramené/.test(a)?' w':''}">${esc(a)}</span>`).join('')}</td></tr>`;
+  }).join('');
+  document.getElementById('stat').innerHTML=`<b>${n}</b> devis sélectionné(s) sur ${patients.length}${nAl?` — <span style="color:var(--err)">${nAl} avec alerte</span>`:''} — total des honoraires : <b>${E.euros(somme)}</b>`;
+  document.getElementById('btn-imprimer').textContent=`🖨️ Imprimer ${n} devis`;
+  document.getElementById('btn-imprimer').disabled=!n;
+  const m=[...sansTarif.values()];
+  document.getElementById('manquants').innerHTML=m.length?`<p class="hint" style="color:var(--err)">Sans tarif dans la grille : ${m.map((p,k)=>`<button class="btn" style="padding:1px 8px;margin:2px" data-k="${k}">＋ ${esc(p.examen||'(examen vide)')}${p.caisse?' / '+esc(p.caisse):''}</button>`).join('')}</p>`:'';
+  document.querySelectorAll('#manquants [data-k]').forEach(b=>b.onclick=()=>{ const p=m[+b.dataset.k]; ajouterTarif({examen:p.examen,libelle:'Anesthésie pour '+p.examen.toLowerCase()}); toast('Ligne ajoutée dans Réglages → Grille de tarifs : compléter les montants'); });
+}
+function toutCocher(v){ patients.forEach(p=>p.coche=v); rafraichir(); }
+
+// ---------------- Impression ----------------
+function devisHtml(p,d,mar,dateDevis,exemplaire){
+  const ajout=(iso,j)=>{const x=new Date(iso+'T12:00:00');x.setDate(x.getDate()+j);return x.toISOString().slice(0,10);};
+  const e=R.etab||{};
+  const secteur=mar&&mar.secteur||'';
+  const mentions=(R.mentions||'').split('\n').filter(s=>s.trim()).map(s=>`<p>${esc(s)}</p>`).join('');
+  return `<div class="devis">
+    ${exemplaire?`<div class="ex">${exemplaire}</div>`:''}
+    <div class="ent">
+      <div class="prat"><b>${esc(mar&&mar.nom||'')}</b><br>Médecin anesthésiste-réanimateur<br>
+        ${mar&&mar.rpps?`N° RPPS : ${esc(mar.rpps)}<br>`:''}${esc(/^Secteur/.test(secteur)?'Conventionné '+secteur.charAt(0).toLowerCase()+secteur.slice(1):secteur)}${mar&&mar.adresse?`<br>${esc(mar.adresse)}`:''}</div>
+      <div class="etab">${e.nom?`<b>${esc(e.nom)}</b><br>`:''}${esc(e.adresse||'')}${e.tel?`<br>Tél. ${esc(e.tel)}`:''}</div>
+    </div>
+    <h1>Devis — Honoraires d'anesthésie</h1>
+    <div class="loi">Information préalable du patient sur le montant des honoraires (article L.1111-3 du Code de la santé publique)</div>
+    <dl class="bloc">
+      <dt>Patient(e)</dt><dd>${esc(p.nom)} ${esc(p.prenom)}</dd>
+      ${p.naissance||p.naissanceBrute?`<dt>Né(e) le</dt><dd>${p.naissance?E.dateFr(p.naissance):esc(p.naissanceBrute)}</dd>`:''}
+      ${p.caisse?`<dt>Couverture</dt><dd>${esc(p.caisse)}</dd>`:''}
+      <dt>Intervention prévue</dt><dd>${esc(p.examen)}${p.dateBloc?` — le ${E.dateFr(p.dateBloc)}`:''}</dd>
+      ${p.endoscopiste?`<dt>Endoscopiste</dt><dd>${esc(p.endoscopiste)}</dd>`:''}
+    </dl>
+    <table>
+      <tr><th>Code CCAM</th><th>Acte d'anesthésie</th><th>Base de remboursement<br>Assurance maladie</th><th>Dépassement<br>d'honoraires</th><th>Total des<br>honoraires</th></tr>
+      <tr><td>${esc(d.code)}</td><td>${esc(d.libelle)}</td><td class="num">${E.euros(d.base)}</td><td class="num">${E.euros(d.depassement)}</td><td class="num">${E.euros(d.total)}</td></tr>
+    </table>
+    <p style="margin-bottom:5mm"><b>Montant total des honoraires : ${E.euros(d.total)}</b>${d.depassement>0?`, dont <b>${E.euros(d.depassement)}</b> de dépassement non remboursé par l'Assurance maladie`:' (sans dépassement d\'honoraires)'}.</p>
+    <div class="mentions">${mentions}
+      <p>Devis établi le ${E.dateFr(dateDevis)}, valable ${R.validite||90} jours (jusqu'au ${E.dateFr(ajout(dateDevis,+R.validite||90))}).</p></div>
+    <div class="sign">
+      <div>Fait à ${esc(e.ville||'')}${e.ville?', ':''}le ${E.dateFr(dateDevis)}<br>Signature du médecin</div>
+      <div>Signature du patient (ou de son représentant légal),<br>précédée de « lu et approuvé »</div>
+    </div>
+  </div>`;
+}
+function imprimer(){
+  const sel=patients.filter(p=>p.coche);
+  if(!sel.length) return;
+  const sansTarif=sel.filter(p=>!E.calculerDevis(p,R.grille,opts()).tarif&&p.depassementForce==null).length;
+  if(sansTarif&&!confirm(`${sansTarif} devis sans tarif dans la grille (montants à 0). Imprimer quand même ?`)) return;
+  const dateDevis=document.getElementById('date-devis').value||isoAuj();
+  const ex=+document.getElementById('exemplaires').value;
+  const html=sel.map(p=>{
+    const d=E.calculerDevis(p,R.grille,opts()), m=marDe(p);
+    return ex===2?devisHtml(p,d,m,dateDevis,'Exemplaire patient')+devisHtml(p,d,m,dateDevis,'Exemplaire praticien'):devisHtml(p,d,m,dateDevis,'');
+  }).join('');
+  document.getElementById('impression').innerHTML=html;
+  window.print();
+}
+window.addEventListener('afterprint',()=>{ document.getElementById('impression').innerHTML=''; });
+
+// ---------------- Démarrage ----------------
+document.getElementById('date-devis').value=isoAuj();
+afficherReglages(); remplirMarDefaut();
+if(!R.mars.some(m=>m.nom)) document.getElementById('reglages').open=true;
+</script>
+</body>
+</html>

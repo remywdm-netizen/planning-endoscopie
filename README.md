@@ -12,6 +12,8 @@ Adresse : `https://remywdm-netizen.github.io/planning-endoscopie/`
 | `excel-export.js` | Remplissage du modèle Excel du service (onglet Planning Excel) |
 | `lib/exceljs.min.js` | ExcelJS 4.4.0 (licence MIT), chargé à la demande pour écrire l'Excel en gardant la mise en forme |
 | `google-sheet/Code.gs` | Script Apps Script à coller dans le Google Sheet (synchronisation) |
+| `devis.html` / `devis-autonome.html` | Générateur de devis d'anesthésie hors ligne (voir plus bas) ; `devis-autonome.html` est la version en un seul fichier, produite par `node tools/build-devis.js` |
+| `devis-engine.js` | Moteur du générateur de devis : reconnaissance des colonnes, dates, grille de tarifs |
 | `tests/consultations.test.js` | Vérification automatique des règles (`node --test tests/*.test.js`) |
 
 Règles encodées : report de bloc (mardi → lundi suivant, jeudi-C1 → mardi suivant ; le MAR doit être disponible ce jour de bloc, sinon il ne peut pas faire la consultation), exclusivité RW/SG/GR sur mardi et jeudi-C1, plafond 2/semaine (RW jusqu'à 3 uniquement pour éviter un « Autre MAR »), équilibrage par priorités (GR : au moins 30 % des consultations libérales), fériés 02/11 (Toussaint reportée), 19/11 et 08/12, overrides de la semaine du 28/09.
@@ -40,3 +42,13 @@ Chaque modification est envoyée au Sheet ; chaque poste relit le Sheet à l'ouv
 Sans Google Sheet, les modifications sont enregistrées dans le navigateur (localStorage). Pour les partager : **Exporter la configuration (JSON)** puis **Importer** sur l'autre poste. Les valeurs d'origine sont dans `DEFAULT_CONFIG` (`consultations-engine.js`).
 
 **Journées passées** : figées automatiquement (🔒) dès qu'elles sont passées ; les modifications ultérieures ne changent que les jours à venir. Cliquer sur une case passée permet de la **corriger à la main** (MAR, Autre MAR, praticien externe ou pas de consultation).
+
+### 🧾 Générateur de devis d'anesthésie (hors ligne)
+
+`devis-autonome.html` : télécharger ce fichier et l'ouvrir par double-clic sur le poste de consultation ; il fonctionne sans internet (lecteur Excel intégré). Aussi en ligne : `…/planning-endoscopie/devis.html`.
+
+1. **⚙️ Réglages** (une fois par poste, ou Exporter/Importer le JSON) : établissement, anesthésistes (nom, RPPS, secteur), **grille de tarifs examen × caisse × endoscopiste** (code CCAM, base Sécu, dépassement ; « * » = toutes ; la ligne la plus précise l'emporte), caisses sans dépassement (C2S, AME… : dépassement ramené à 0), mentions.
+2. **Déposer la liste de consultation** (export Excel ou CSV du logiciel) : les colonnes sont reconnues d'après les en-têtes et modifiables.
+3. Vérifier le tableau (alertes en jaune, dépassement modifiable par patient), puis **🖨️ Imprimer** → « Enregistrer au format PDF » : un devis par page, en 1 ou 2 exemplaires.
+
+La liste des patients n'est ni enregistrée ni envoyée : elle reste dans la page et disparaît à sa fermeture. Seuls les réglages sont mémorisés dans le navigateur. Après modification de `devis.html` ou `devis-engine.js` : `node tools/build-devis.js` pour régénérer `devis-autonome.html`.
